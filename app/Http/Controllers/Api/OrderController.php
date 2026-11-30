@@ -131,32 +131,14 @@ class OrderController extends Controller
             'shipping_fee' => 'nullable|numeric|min:0',
             'source' => 'nullable|string|max:50',
             'is_landing_page' => 'nullable|boolean',
-            'otp' => 'required|string',
+            'otp' => 'nullable|string',
         ], [
             'customer_phone.required' => 'অনুগ্রহ করে মোবাইল নম্বর দিন।',
-            'otp.required' => 'অর্ডার নিশ্চিত করতে OTP কোডটি লিখুন (Default OTP: 123456)।',
         ]);
-
-        $defaultOtp = '123456';
-        $inputOtp = trim((string) $request->input('otp'));
-        if ($inputOtp !== $defaultOtp) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'ভুল OTP কোড! সঠিক কোডটি দিন (Default OTP: 123456)।',
-            ], 422);
-        }
 
         $user = $request->user() ?: auth('sanctum')->user();
         $isLandingPage = $request->boolean('is_landing_page')
             || $request->input('source') === 'landing_page';
-
-        // Guest ordering is strictly allowed only on landing pages
-        if (!$user && !$isLandingPage) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Please login to your account to place an order from the cart. Guest checkout is only allowed on promotional landing pages.',
-            ], 401);
-        }
 
         return DB::transaction(function () use ($request, $user) {
 
@@ -212,6 +194,36 @@ class OrderController extends Controller
             $subtotal = 0;
             $itemsData = [];
 
+            // Pre-validate stock availability for all items
+            foreach ($request->items as $item) {
+                $productId = $item['id'] ?? $item['product_id'] ?? null;
+                $product = null;
+                if ($productId) {
+                    if (is_numeric($productId)) {
+                        $product = Product::find($productId);
+                    }
+                    if (!$product) {
+                        $product = Product::where('slug', $productId)->first();
+                    }
+                }
+
+                if ($product) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    if ($product->stock_quantity <= 0) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => "Sorry, '{$product->name}' is currently out of stock and cannot be ordered.",
+                        ], 422);
+                    }
+                    if ($product->stock_quantity < $qty) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => "Sorry, only {$product->stock_quantity} item(s) available for '{$product->name}'.",
+                        ], 422);
+                    }
+                }
+            }
+
             foreach ($request->items as $item) {
                 $productId = $item['id'] ?? $item['product_id'] ?? null;
                 $product = null;
@@ -247,7 +259,22 @@ class OrderController extends Controller
             }
 
             $discount = (float) $request->input('discount', 0);
-            $shippingFee = (float) $request->input('shipping_fee', 0);
+
+            if ($request->has('shipping_fee') && $request->input('shipping_fee') !== null) {
+                $shippingFee = (float) $request->input('shipping_fee');
+            } else {
+                $deliveryArea = $request->input('delivery_area', 'inside');
+                $insideRate = (float) \App\Models\Setting::get('shipping_inside_dhaka', 70);
+                $outsideRate = (float) \App\Models\Setting::get('shipping_outside_dhaka', 130);
+                $isOutside = $deliveryArea === 'outside' || stripos($city, 'outside') !== false;
+                $shippingFee = $isOutside ? $outsideRate : $insideRate;
+
+                $freeThreshold = (float) \App\Models\Setting::get('free_shipping_min_amount', 0);
+                if ($freeThreshold > 0 && $subtotal >= $freeThreshold) {
+                    $shippingFee = 0;
+                }
+            }
+
             $totalAmount = max(0, $subtotal - $discount + $shippingFee);
 
             $order = Order::create([
@@ -262,7 +289,7 @@ class OrderController extends Controller
                 'country' => 'Bangladesh',
                 'status' => 'pending',
                 'payment_status' => 'unpaid',
-                'payment_method' => $request->input('payment_method', 'cash_on_delivery'),
+                'payment_method' => $request->input('payment_method', 'cash_on_delivery') ?: 'cash_on_delivery',
                 'subtotal' => $subtotal,
                 'shipping_fee' => $shippingFee,
                 'discount' => $discount,

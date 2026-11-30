@@ -23,6 +23,9 @@ class Blog extends Model
         'content',
         'sections',
         'key_takeaways',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
         'is_published',
     ];
 

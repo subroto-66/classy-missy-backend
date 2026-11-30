@@ -35,6 +35,8 @@ class ProductResource extends JsonResource
             'oldPrice' => $this->old_price ? (float) $this->old_price : null,
             'old_price' => $this->old_price ? (float) $this->old_price : null,
             'stock_quantity' => (int) $this->stock_quantity,
+            'in_stock' => (int) $this->stock_quantity > 0,
+            'is_out_of_stock' => (int) $this->stock_quantity <= 0,
             'rating' => (float) $this->rating,
             'reviews' => (int) ($this->reviews_count ?? ($this->reviews ? $this->reviews->count() : 0)),
             'reviews_count' => (int) ($this->reviews_count ?? ($this->reviews ? $this->reviews->count() : 0)),

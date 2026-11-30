@@ -44,6 +44,12 @@ class AppearanceController extends Controller
                 'google_analytics_id' => Setting::get('google_analytics_id', ''),
                 'google_analytics_code' => Setting::get('google_analytics_code', ''),
             ],
+            'shipping' => [
+                'shipping_inside_dhaka' => (float) Setting::get('shipping_inside_dhaka', 70),
+                'shipping_outside_dhaka' => (float) Setting::get('shipping_outside_dhaka', 130),
+                'free_shipping_min_amount' => (float) Setting::get('free_shipping_min_amount', 0),
+                'cod_enabled' => (bool) Setting::get('cod_enabled', true),
+            ],
         ]);
     }
 
@@ -234,5 +240,35 @@ class AppearanceController extends Controller
         Setting::set('google_analytics_code', trim((string) $request->input('google_analytics_code', '')));
 
         return back()->with('success', 'Tracking codes (Facebook Pixel & Google Analytics) saved successfully!');
+    }
+
+    /**
+     * Update shipping charges and delivery payment options.
+     */
+    public function updateShipping(Request $request): RedirectResponse
+    {
+        $action = $request->input('action');
+
+        if ($action === 'reset_shipping') {
+            Setting::set('shipping_inside_dhaka', 70);
+            Setting::set('shipping_outside_dhaka', 130);
+            Setting::set('free_shipping_min_amount', 0);
+            Setting::set('cod_enabled', true);
+            return back()->with('success', 'Shipping charges reset to default (৳70 inside / ৳130 outside).');
+        }
+
+        $validated = $request->validate([
+            'shipping_inside_dhaka' => ['required', 'numeric', 'min:0'],
+            'shipping_outside_dhaka' => ['required', 'numeric', 'min:0'],
+            'free_shipping_min_amount' => ['nullable', 'numeric', 'min:0'],
+            'cod_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        Setting::set('shipping_inside_dhaka', (float) $validated['shipping_inside_dhaka']);
+        Setting::set('shipping_outside_dhaka', (float) $validated['shipping_outside_dhaka']);
+        Setting::set('free_shipping_min_amount', (float) ($validated['free_shipping_min_amount'] ?? 0));
+        Setting::set('cod_enabled', $request->boolean('cod_enabled', true));
+
+        return back()->with('success', 'Shipping charges and payment options updated successfully.');
     }
 }

@@ -18,6 +18,7 @@ import {
     Shield,
     Sparkles,
     Sun,
+    Truck,
     Upload,
     UploadCloud,
     X,
@@ -60,6 +61,12 @@ type Props = {
         google_analytics_id?: string;
         google_analytics_code?: string;
     };
+    shipping?: {
+        shipping_inside_dhaka?: number;
+        shipping_outside_dhaka?: number;
+        free_shipping_min_amount?: number;
+        cod_enabled?: boolean;
+    };
 };
 
 const PRESET_COLORS = [
@@ -78,6 +85,7 @@ export default function Appearance({
     storefront,
     seo,
     tracking,
+    shipping,
 }: Props) {
     const page = usePage();
     const sharedBranding = page.props.appBranding as {
@@ -89,7 +97,7 @@ export default function Appearance({
     } | undefined;
 
     // Active Settings Tab
-    const [activeTab, setActiveTab] = useState<'logos' | 'theme' | 'seo' | 'tracking'>('logos');
+    const [activeTab, setActiveTab] = useState<'logos' | 'theme' | 'shipping' | 'seo' | 'tracking'>('logos');
 
     // === 1. Storefront Logos & Favicon State ===
     const currentFrontendLogo = storefront?.frontend_logo || '/logo.svg';
@@ -158,6 +166,13 @@ export default function Appearance({
     const [gaId, setGaId] = useState(tracking?.google_analytics_id || '');
     const [gaCode, setGaCode] = useState(tracking?.google_analytics_code || '');
     const [savingTracking, setSavingTracking] = useState(false);
+
+    // === 6. Shipping & Delivery Charges State ===
+    const [insideDhaka, setInsideDhaka] = useState<number | string>(shipping?.shipping_inside_dhaka ?? 70);
+    const [outsideDhaka, setOutsideDhaka] = useState<number | string>(shipping?.shipping_outside_dhaka ?? 130);
+    const [freeShippingMin, setFreeShippingMin] = useState<number | string>(shipping?.free_shipping_min_amount ?? 0);
+    const [codEnabled, setCodEnabled] = useState<boolean>(shipping?.cod_enabled ?? true);
+    const [savingShipping, setSavingShipping] = useState(false);
 
     // Handlers: Storefront Branding
     const handleSaveStorefront = (e: React.FormEvent) => {
@@ -417,6 +432,54 @@ export default function Appearance({
         );
     };
 
+    // Handlers: Shipping Charges & Payment
+    const handleSaveShipping = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSavingShipping(true);
+
+        router.post(
+            '/settings/appearance/shipping',
+            {
+                shipping_inside_dhaka: Number(insideDhaka) || 0,
+                shipping_outside_dhaka: Number(outsideDhaka) || 0,
+                free_shipping_min_amount: Number(freeShippingMin) || 0,
+                cod_enabled: codEnabled,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSavingShipping(false);
+                    toast.success('Shipping charges & delivery settings updated successfully!');
+                },
+                onError: (err) => {
+                    setSavingShipping(false);
+                    toast.error((Object.values(err)[0] as string) || 'Failed to update shipping settings');
+                },
+            }
+        );
+    };
+
+    const handleResetShipping = () => {
+        if (!confirm('Reset shipping charges to defaults (৳70 Inside Dhaka / ৳130 Outside Dhaka)?')) return;
+        setSavingShipping(true);
+        router.post(
+            '/settings/appearance/shipping',
+            { action: 'reset_shipping' },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSavingShipping(false);
+                    setInsideDhaka(70);
+                    setOutsideDhaka(130);
+                    setFreeShippingMin(0);
+                    setCodEnabled(true);
+                    toast.success('Shipping charges reset to default values.');
+                },
+                onError: () => setSavingShipping(false),
+            }
+        );
+    };
+
     // Active Display URLs
     const displayFrontendLight = frontendLogoPreview || currentFrontendLogo;
     const displayFrontendDark =
@@ -484,6 +547,19 @@ export default function Appearance({
                     >
                         <Palette className="size-4" />
                         <span>Store Theme & Color</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('shipping')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            activeTab === 'shipping'
+                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                        }`}
+                    >
+                        <Truck className="size-4" />
+                        <span>Shipping & Delivery</span>
                     </button>
 
                     <button
@@ -1184,6 +1260,157 @@ export default function Appearance({
                             <div className="mt-3">
                                 <AppearanceTabs />
                             </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* ========================================================
+                    TAB: SHIPPING & DELIVERY CHARGES
+                   ======================================================== */}
+                {activeTab === 'shipping' && (
+                    <div className="space-y-6">
+                        <div className="rounded-xl border border-[#dbdade]/70 bg-white p-5 shadow-xs dark:border-[#434968] dark:bg-[#2f3349]">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[#dbdade]/50 dark:border-[#434968]">
+                                <div>
+                                    <Heading
+                                        variant="small"
+                                        title="Shipping & Delivery Charges"
+                                        description="Configure dynamic delivery charges for Inside Dhaka and Outside Dhaka. Changes reflect immediately on checkout and landing pages."
+                                    />
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleResetShipping}
+                                        disabled={savingShipping}
+                                        className="text-xs text-neutral-600 hover:text-primary dark:text-neutral-300"
+                                    >
+                                        <RotateCcw className="size-3.5 mr-1" />
+                                        <span>Reset to Defaults</span>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <form onSubmit={handleSaveShipping} className="mt-5 space-y-6">
+                                {/* Delivery Rate Grid */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    {/* Inside Dhaka */}
+                                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-[#434968] bg-[#fafafa] dark:bg-[#25293c]/50 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                                                <Truck className="size-3.5 text-primary" />
+                                                <span>Inside Dhaka Delivery</span>
+                                            </Label>
+                                            <Badge variant="outline" className="text-[11px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                                                Active Rate: ৳{insideDhaka}
+                                            </Badge>
+                                        </div>
+                                        <div className="relative">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 font-bold text-sm">৳</span>
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                required
+                                                value={insideDhaka}
+                                                onChange={(e) => setInsideDhaka(e.target.value)}
+                                                className="pl-8 text-sm font-semibold"
+                                                placeholder="70"
+                                            />
+                                        </div>
+                                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                            Standard delivery fee applied when a customer selects "Inside Dhaka". Default is 70.
+                                        </p>
+                                    </div>
+
+                                    {/* Outside Dhaka */}
+                                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-[#434968] bg-[#fafafa] dark:bg-[#25293c]/50 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                                                <Truck className="size-3.5 text-primary" />
+                                                <span>Outside Dhaka Delivery (All Districts)</span>
+                                            </Label>
+                                            <Badge variant="outline" className="text-[11px] bg-primary/10 text-primary border-primary/20">
+                                                Active Rate: ৳{outsideDhaka}
+                                            </Badge>
+                                        </div>
+                                        <div className="relative">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 font-bold text-sm">৳</span>
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                required
+                                                value={outsideDhaka}
+                                                onChange={(e) => setOutsideDhaka(e.target.value)}
+                                                className="pl-8 text-sm font-semibold"
+                                                placeholder="130"
+                                            />
+                                        </div>
+                                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                            Courier delivery fee applied for all districts outside Dhaka. Default is 130.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Free Shipping Threshold */}
+                                <div className="p-4 rounded-xl border border-neutral-200 dark:border-[#434968] bg-[#fafafa] dark:bg-[#25293c]/50 space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                                            <Sparkles className="size-3.5 text-amber-500" />
+                                            <span>Free Shipping Minimum Order Amount</span>
+                                        </Label>
+                                        <span className="text-[11px] text-neutral-500">
+                                            {Number(freeShippingMin) > 0 ? `Free shipping on orders ≥ ৳${freeShippingMin}` : 'Disabled (0 = no free shipping)'}
+                                        </span>
+                                    </div>
+                                    <div className="relative max-w-xs">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 font-bold text-sm">৳</span>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value={freeShippingMin}
+                                            onChange={(e) => setFreeShippingMin(e.target.value)}
+                                            className="pl-8 text-sm font-semibold"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                                        Customers whose cart total reaches or exceeds this amount automatically receive free delivery. Set to 0 to disable free shipping.
+                                    </p>
+                                </div>
+
+                                {/* Payment Method Note: Cash on Delivery */}
+                                <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/10 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <Shield className="size-4 text-primary" />
+                                            <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                                                Payment Method: Cash on Delivery
+                                            </span>
+                                        </div>
+                                        <Badge className="bg-emerald-600 text-white text-[11px]">Active (Default)</Badge>
+                                    </div>
+                                    <p className="text-xs text-neutral-600 dark:text-neutral-300">
+                                        All orders on the storefront and single-product landing pages currently use <strong>Cash on Delivery (COD)</strong>. Customers inspect and pay upon receiving their items.
+                                    </p>
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex items-center justify-end gap-3 pt-2">
+                                    <Button
+                                        type="submit"
+                                        disabled={savingShipping}
+                                        className="bg-primary hover:bg-[var(--primary-hover)] text-white text-xs font-semibold px-5"
+                                    >
+                                        <Upload className="mr-1.5 size-3.5" />
+                                        {savingShipping ? 'Saving Shipping...' : 'Save Shipping Settings'}
+                                    </Button>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 )}
