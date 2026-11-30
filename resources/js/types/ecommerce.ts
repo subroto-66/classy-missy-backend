@@ -172,6 +172,9 @@ export type BlogArticle = {
         bullets?: string[];
     }> | null;
     key_takeaways?: string[] | null;
+    meta_title?: string | null;
+    meta_description?: string | null;
+    meta_keywords?: string | null;
     is_published: boolean;
     created_at?: string;
 };

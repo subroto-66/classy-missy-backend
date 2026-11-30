@@ -10,6 +10,20 @@ use Illuminate\Http\Request;
 class BlogController extends Controller
 {
     /**
+     * Helper to resolve full asset URL for image.
+     */
+    protected function formatImageUrl(?string $image): ?string
+    {
+        if (empty($image)) {
+            return null;
+        }
+        if (!\Illuminate\Support\Str::startsWith($image, ['http://', 'https://', '//', 'data:'])) {
+            return url($image);
+        }
+        return $image;
+    }
+
+    /**
      * Display a listing of blogs.
      */
     public function index(Request $request): JsonResponse
@@ -43,7 +57,7 @@ class BlogController extends Controller
                 'published_at' => $blog->published_at ? $blog->published_at->format('Y-m-d') : null,
                 'readTime' => $blog->read_time,
                 'read_time' => $blog->read_time,
-                'image' => $blog->image,
+                'image' => $this->formatImageUrl($blog->image),
                 'imageAlt' => $blog->image_alt ?: $blog->title,
                 'image_alt' => $blog->image_alt ?: $blog->title,
                 'excerpt' => $blog->excerpt,
@@ -52,6 +66,12 @@ class BlogController extends Controller
                 'sections' => $blog->sections ?? [],
                 'keyTakeaways' => $blog->key_takeaways ?? [],
                 'key_takeaways' => $blog->key_takeaways ?? [],
+                'meta_title' => $blog->meta_title ?: "{$blog->title} | Classy Missy Blog",
+                'metaTitle' => $blog->meta_title ?: "{$blog->title} | Classy Missy Blog",
+                'meta_description' => $blog->meta_description ?: \Illuminate\Support\Str::limit(strip_tags((string)($blog->excerpt ?: $blog->intro ?: $blog->title)), 160),
+                'metaDescription' => $blog->meta_description ?: \Illuminate\Support\Str::limit(strip_tags((string)($blog->excerpt ?: $blog->intro ?: $blog->title)), 160),
+                'meta_keywords' => $blog->meta_keywords ?: "{$blog->category}, beauty blog, skincare tips, Classy Missy",
+                'metaKeywords' => $blog->meta_keywords ?: "{$blog->category}, beauty blog, skincare tips, Classy Missy",
             ];
         });
 
@@ -112,7 +132,7 @@ class BlogController extends Controller
                 'published_at' => $b->published_at ? $b->published_at->format('Y-m-d') : null,
                 'readTime' => $b->read_time,
                 'read_time' => $b->read_time,
-                'image' => $b->image,
+                'image' => $this->formatImageUrl($b->image),
                 'imageAlt' => $b->image_alt ?: $b->title,
                 'image_alt' => $b->image_alt ?: $b->title,
                 'excerpt' => $b->excerpt,
@@ -141,7 +161,7 @@ class BlogController extends Controller
                 'published_at' => $blog->published_at ? $blog->published_at->format('Y-m-d') : null,
                 'readTime' => $blog->read_time,
                 'read_time' => $blog->read_time,
-                'image' => $blog->image,
+                'image' => $this->formatImageUrl($blog->image),
                 'imageAlt' => $blog->image_alt ?: $blog->title,
                 'image_alt' => $blog->image_alt ?: $blog->title,
                 'excerpt' => $blog->excerpt,
@@ -150,6 +170,12 @@ class BlogController extends Controller
                 'sections' => $blog->sections ?? [],
                 'keyTakeaways' => $blog->key_takeaways ?? [],
                 'key_takeaways' => $blog->key_takeaways ?? [],
+                'meta_title' => $blog->meta_title ?: "{$blog->title} | Classy Missy Blog",
+                'metaTitle' => $blog->meta_title ?: "{$blog->title} | Classy Missy Blog",
+                'meta_description' => $blog->meta_description ?: \Illuminate\Support\Str::limit(strip_tags((string)($blog->excerpt ?: $blog->intro ?: $blog->title)), 160),
+                'metaDescription' => $blog->meta_description ?: \Illuminate\Support\Str::limit(strip_tags((string)($blog->excerpt ?: $blog->intro ?: $blog->title)), 160),
+                'meta_keywords' => $blog->meta_keywords ?: "{$blog->category}, beauty blog, skincare tips, Classy Missy",
+                'metaKeywords' => $blog->meta_keywords ?: "{$blog->category}, beauty blog, skincare tips, Classy Missy",
                 'relatedBlogs' => $relatedMapped,
                 'related_blogs' => $relatedMapped,
                 'prevBlog' => $prevBlog,

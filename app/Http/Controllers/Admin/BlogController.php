@@ -73,6 +73,9 @@ class BlogController extends Controller
             'image' => ['nullable'],
             'image_file' => ['nullable', 'image', 'max:5120'],
             'is_published' => ['boolean'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:1000'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
         ]);
 
         $validated['slug'] = Str::slug($validated['title']);
@@ -152,6 +155,9 @@ class BlogController extends Controller
             'image' => ['nullable'],
             'image_file' => ['nullable', 'image', 'max:5120'],
             'is_published' => ['boolean'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:1000'],
+            'meta_keywords' => ['nullable', 'string', 'max:500'],
         ]);
 
         if ($validated['title'] !== $blog->title) {

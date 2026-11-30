@@ -24,6 +24,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'Skincare products arranged on a clean vanity',
                 'excerpt' => 'A thoughtful routine does not need a dozen steps. Start with the essentials and build around what your skin needs.',
                 'intro' => 'Skincare can feel complicated when every shelf seems to promise a different solution. A dependable routine is usually much simpler: a few well-chosen steps, used consistently, with room to adapt when your skin needs change.',
+                'meta_title' => 'Building a Simple Skincare Routine That Works | Classy Missy',
+                'meta_description' => 'A thoughtful skincare routine does not need a dozen steps. Start with the essentials and build around what your skin truly needs.',
+                'meta_keywords' => 'skincare routine, beginner skincare, glowing skin, daily routine, Classy Missy',
                 'content' => [
                     'A good skincare routine is one you can follow consistently. Begin with a gentle cleanser, a moisturizer that suits your skin, and sunscreen in the morning. These simple steps help create a dependable foundation before adding targeted products.',
                     'Introduce new products one at a time and give your skin a chance to adjust. This makes it easier to notice what feels comfortable and what may not suit you. Use products as directed and avoid combining strong active ingredients without guidance.',
@@ -74,6 +77,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'A skincare serum bottle on a bright surface',
                 'excerpt' => 'Learn a practical order for applying skincare, from lightweight formulas to moisturizer and daytime sunscreen.',
                 'intro' => 'The order of application can make a routine feel easier to follow. As a general guide, apply products from lighter, more fluid textures toward richer creams, while always giving priority to the instructions on each product.',
+                'meta_title' => 'How to Layer Your Skincare Products Like a Pro | Classy Missy',
+                'meta_description' => 'Learn the correct order to apply skincare: serums, moisturizers, treatments, and sunscreen for maximum hydration and comfort.',
+                'meta_keywords' => 'skincare layering, serum order, moisturizer, daytime sunscreen, beauty guide',
                 'content' => [
                     'A simple rule for layering is to apply products from lighter textures to richer ones. After cleansing, a watery toner or serum usually goes before a cream moisturizer.',
                     'In the morning, finish your routine with broad-spectrum sunscreen and follow its label for application and reapplication. At night, use your chosen treatment according to its instructions.',
@@ -110,6 +116,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'A calm skincare setup with soft natural light',
                 'excerpt' => 'Explore what the skin barrier does and why gentle cleansing and moisturizing can support everyday comfort.',
                 'intro' => 'The skin barrier is the outermost part of the skin. It helps limit moisture loss and provides a first line of defense from the surrounding environment.',
+                'meta_title' => 'Understanding Your Skin Barrier & How to Repair It | Classy Missy',
+                'meta_description' => 'Explore what the skin barrier does and why gentle cleansing and ceramide-rich moisturizers support everyday skin comfort.',
+                'meta_keywords' => 'skin barrier, skin health, sensitive skin, hydration, ceramide care',
                 'content' => [
                     'The skin barrier is the outer layer that helps keep moisture in and environmental irritants out. When skin feels dry or uncomfortable, a gentle and consistent routine can help support its comfort.',
                     'Choose mild cleansing and a moisturizer that works for your skin. Avoid over-cleansing and be cautious about adding several exfoliating products to your routine at the same time.',
@@ -130,6 +139,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'Skincare bottles and jars on a neutral background',
                 'excerpt' => 'Get familiar with common exfoliating acids and learn how to introduce them carefully into a routine.',
                 'intro' => 'Chemical exfoliants are found in products designed to loosen dead cells at the skin surface. The category includes different acids and strengths.',
+                'meta_title' => 'A Beginner’s Guide to Chemical Exfoliants (AHA & BHA) | Classy Missy',
+                'meta_description' => 'Get familiar with AHA and BHA exfoliating acids and learn how to safely introduce them into your weekly beauty routine.',
+                'meta_keywords' => 'chemical exfoliants, AHA, BHA, salicylic acid, glycolic acid, texture care',
                 'content' => [
                     'Chemical exfoliants are ingredients used in some skincare products to loosen dead skin cells on the surface. Different formulas use different ingredients and strengths, so always read the product label.',
                 ],
@@ -149,6 +161,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'A moisturizer jar with skincare essentials',
                 'excerpt' => 'Texture, climate, and comfort all matter when finding a moisturizer you will enjoy using every day.',
                 'intro' => 'A moisturizer should feel pleasant enough that you will actually use it.',
+                'meta_title' => 'How to Choose the Right Moisturizer for Your Skin Type | Classy Missy',
+                'meta_description' => 'Texture, climate, and hydration all matter when choosing a moisturizer you will love using every morning and night.',
+                'meta_keywords' => 'moisturizer, dry skin, oily skin, hydration cream, skin health',
                 'content' => [
                     'A moisturizer should feel comfortable and fit into your daily routine. Lightweight lotions may feel pleasant in warm weather, while richer creams can be preferred when skin feels dry.',
                 ],
@@ -167,6 +182,9 @@ class ContentSeeder extends Seeder
                 'image_alt' => 'Sun care products displayed in daylight',
                 'excerpt' => 'Make sun protection a practical daily habit with a formula and application routine that suits you.',
                 'intro' => 'Sunscreen is one part of a broader sun-protection routine.',
+                'meta_title' => 'Why Daily Broad-Spectrum Sunscreen Belongs in Your Routine | Classy Missy',
+                'meta_description' => 'Make UV protection an effortless daily habit. Discover tips for choosing comfortable sunscreen formulas.',
+                'meta_keywords' => 'sunscreen, UV protection, SPF, sun care, anti aging',
                 'content' => [
                     'Sun protection is an important everyday skincare step. Choose a broad-spectrum sunscreen and apply it according to the product directions.',
                 ],

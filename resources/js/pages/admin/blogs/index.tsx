@@ -68,6 +68,9 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
         image: string;
         image_file: File | null;
         is_published: boolean;
+        meta_title: string;
+        meta_description: string;
+        meta_keywords: string;
     }>({
         title: '',
         category: 'Skincare Basics',
@@ -79,6 +82,9 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
         image: '',
         image_file: null,
         is_published: true,
+        meta_title: '',
+        meta_description: '',
+        meta_keywords: '',
     });
 
     const editForm = useForm<{
@@ -92,6 +98,9 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
         image: string;
         image_file: File | null;
         is_published: boolean;
+        meta_title: string;
+        meta_description: string;
+        meta_keywords: string;
         _method?: string;
     }>({
         title: '',
@@ -104,6 +113,9 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
         image: '',
         image_file: null,
         is_published: true,
+        meta_title: '',
+        meta_description: '',
+        meta_keywords: '',
     });
 
     const deleteForm = useForm({});
@@ -125,7 +137,7 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
                 .map((sec) => {
                     const heading = `<h2>${sec.heading}</h2>`;
                     const paras = (sec.paragraphs || []).map((p) => `<p>${p}</p>`).join('');
-                    const bullets = (sec.bullets || []).length
+                    const bullets = sec.bullets && sec.bullets.length > 0
                         ? `<ul>${sec.bullets.map((item) => `<li>${item}</li>`).join('')}</ul>`
                         : '';
                     return heading + paras + bullets;
@@ -144,6 +156,9 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
             image: b.image || '',
             image_file: null,
             is_published: b.is_published,
+            meta_title: b.meta_title || '',
+            meta_description: b.meta_description || '',
+            meta_keywords: b.meta_keywords || '',
         });
     };
 
@@ -328,6 +343,61 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
                                 )}
                             </div>
 
+                            {/* SEO & Meta Information */}
+                            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50 p-4 space-y-3.5">
+                                <div>
+                                    <h4 className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 uppercase tracking-wider">
+                                        SEO & Meta Information (Optional)
+                                    </h4>
+                                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                        Leave blank to automatically fallback to article title, excerpt, and category.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="b-meta-title" className="text-xs">Meta Title</Label>
+                                    <Input
+                                        id="b-meta-title"
+                                        value={createForm.data.meta_title}
+                                        onChange={(e) => createForm.setData('meta_title', e.target.value)}
+                                        placeholder="e.g. 5 Skincare Mistakes to Avoid | Classy Missy"
+                                        className="text-xs bg-background"
+                                    />
+                                    {createForm.errors.meta_title && (
+                                        <p className="text-xs text-red-600">{createForm.errors.meta_title}</p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="b-meta-desc" className="text-xs">Meta Description</Label>
+                                    <textarea
+                                        id="b-meta-desc"
+                                        rows={2}
+                                        value={createForm.data.meta_description}
+                                        onChange={(e) => createForm.setData('meta_description', e.target.value)}
+                                        placeholder="Short SEO description for search engines and social cards (150-160 characters)"
+                                        className="w-full rounded-md border border-neutral-200 dark:border-neutral-700 bg-background px-3 py-2 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+                                    />
+                                    {createForm.errors.meta_description && (
+                                        <p className="text-xs text-red-600">{createForm.errors.meta_description}</p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="b-meta-keywords" className="text-xs">Meta Keywords</Label>
+                                    <Input
+                                        id="b-meta-keywords"
+                                        value={createForm.data.meta_keywords}
+                                        onChange={(e) => createForm.setData('meta_keywords', e.target.value)}
+                                        placeholder="e.g. skincare, beauty routine, moisturizer, hydration"
+                                        className="text-xs bg-background"
+                                    />
+                                    {createForm.errors.meta_keywords && (
+                                        <p className="text-xs text-red-600">{createForm.errors.meta_keywords}</p>
+                                    )}
+                                </div>
+                            </div>
+
                             <div className="grid gap-4 sm:grid-cols-2 items-center pt-2">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="b-published_at">Publication Date</Label>
@@ -449,6 +519,61 @@ export default function BlogsIndex({ blogs, categories = [], filters = {} }: Pro
                                     {editForm.errors.content_text && (
                                         <p className="text-xs text-red-600">{editForm.errors.content_text}</p>
                                     )}
+                                </div>
+
+                                {/* SEO & Meta Information */}
+                                <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50 p-4 space-y-3.5">
+                                    <div>
+                                        <h4 className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 uppercase tracking-wider">
+                                            SEO & Meta Information (Optional)
+                                        </h4>
+                                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                            Leave blank to automatically fallback to article title, excerpt, and category.
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="eb-meta-title" className="text-xs">Meta Title</Label>
+                                        <Input
+                                            id="eb-meta-title"
+                                            value={editForm.data.meta_title}
+                                            onChange={(e) => editForm.setData('meta_title', e.target.value)}
+                                            placeholder="e.g. 5 Skincare Mistakes to Avoid | Classy Missy"
+                                            className="text-xs bg-background"
+                                        />
+                                        {editForm.errors.meta_title && (
+                                            <p className="text-xs text-red-600">{editForm.errors.meta_title}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="eb-meta-desc" className="text-xs">Meta Description</Label>
+                                        <textarea
+                                            id="eb-meta-desc"
+                                            rows={2}
+                                            value={editForm.data.meta_description}
+                                            onChange={(e) => editForm.setData('meta_description', e.target.value)}
+                                            placeholder="Short SEO description for search engines and social cards (150-160 characters)"
+                                            className="w-full rounded-md border border-neutral-200 dark:border-neutral-700 bg-background px-3 py-2 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary"
+                                        />
+                                        {editForm.errors.meta_description && (
+                                            <p className="text-xs text-red-600">{editForm.errors.meta_description}</p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="eb-meta-keywords" className="text-xs">Meta Keywords</Label>
+                                        <Input
+                                            id="eb-meta-keywords"
+                                            value={editForm.data.meta_keywords}
+                                            onChange={(e) => editForm.setData('meta_keywords', e.target.value)}
+                                            placeholder="e.g. skincare, beauty routine, moisturizer, hydration"
+                                            className="text-xs bg-background"
+                                        />
+                                        {editForm.errors.meta_keywords && (
+                                            <p className="text-xs text-red-600">{editForm.errors.meta_keywords}</p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-4 sm:grid-cols-2 items-center pt-2">

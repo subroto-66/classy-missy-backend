@@ -33,6 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/appearance/theme', [\App\Http\Controllers\Settings\AppearanceController::class, 'updateTheme'])->name('appearance.theme.update');
     Route::post('settings/appearance/seo', [\App\Http\Controllers\Settings\AppearanceController::class, 'updateSeo'])->name('appearance.seo.update');
     Route::post('settings/appearance/tracking', [\App\Http\Controllers\Settings\AppearanceController::class, 'updateTracking'])->name('appearance.tracking.update');
+    Route::post('settings/appearance/shipping', [\App\Http\Controllers\Settings\AppearanceController::class, 'updateShipping'])->name('appearance.shipping.update');
 
     // Teams disabled for single-store setup; redirect any direct visits to profile
     Route::redirect('settings/teams', '/settings/profile')->name('teams.index');
