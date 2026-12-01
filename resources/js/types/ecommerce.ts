@@ -91,6 +91,7 @@ export type Product = {
 
 export type OrderItem = {
     id: number;
+    product_id?: number | null;
     product_name: string;
     product_image: string | null;
     price: number;
@@ -106,6 +107,8 @@ export type Order = {
     customer_phone: string | null;
     shipping_address: string;
     city: string;
+    postal_code?: string | null;
+    country?: string;
     status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
     payment_status: 'unpaid' | 'paid' | 'refunded';
     payment_method: string;

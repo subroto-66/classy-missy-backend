@@ -188,8 +188,6 @@ export default function VuexyAdminDashboard({
             <Head title="Vuexy eCommerce Dashboard - Classy Missy" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 bg-[#f8f7fa] dark:bg-[#25293c] min-h-[calc(100vh-4rem)]">
-                {/* Dynamic Theme Brand Color Customizer */}
-                <ThemeColorPicker variant="card" />
 
                 {/* Row 1: Vuexy Congratulations Card + Statistics Card */}
                 <div className="grid gap-6 lg:grid-cols-12">
@@ -386,11 +384,10 @@ export default function VuexyAdminDashboard({
                                                     <div className="flex items-end gap-1 w-full max-w-[32px]">
                                                         <div
                                                             style={{ height: `${pct}%` }}
-                                                            className={`w-1/2 rounded-t-md transition-all ${
-                                                                chartMetric === 'revenue'
+                                                            className={`w-1/2 rounded-t-md transition-all ${chartMetric === 'revenue'
                                                                     ? 'bg-primary group-hover:bg-[var(--primary-hover)]'
                                                                     : 'bg-[#ff9f43] group-hover:bg-[#f5902f]'
-                                                            }`}
+                                                                }`}
                                                         />
                                                         <div
                                                             style={{ height: `${Math.round(pct * 0.65)}%` }}
@@ -546,33 +543,30 @@ export default function VuexyAdminDashboard({
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('all')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'all'
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'all'
                                         ? 'bg-primary text-white shadow-xs'
                                         : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                    }`}
                             >
                                 All ({recentOrders.length})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('processing')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'processing'
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'processing'
                                         ? 'bg-primary text-white shadow-xs'
                                         : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                    }`}
                             >
                                 Processing ({stats.ordersStatus.processing})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('delivered')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'delivered'
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'delivered'
                                         ? 'bg-primary text-white shadow-xs'
                                         : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                    }`}
                             >
                                 Delivered ({stats.ordersStatus.delivered})
                             </button>
@@ -630,11 +624,10 @@ export default function VuexyAdminDashboard({
                                                     {order.placed_at}
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
-                                                        order.payment_status === 'paid'
+                                                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${order.payment_status === 'paid'
                                                             ? 'bg-[#28c76f]/10 text-[#28c76f]'
                                                             : 'bg-[#ff9f43]/10 text-[#ff9f43]'
-                                                    }`}>
+                                                        }`}>
                                                         {order.payment_status === 'paid' ? 'Paid' : 'Unpaid'}
                                                     </span>
                                                     <div className="text-[11px] text-[#a5a3ae] capitalize mt-0.5">

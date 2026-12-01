@@ -56,8 +56,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('brands', BrandController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // Orders & Customers
-        Route::resource('orders', OrderController::class)->only(['index', 'destroy']);
+        Route::resource('orders', OrderController::class)->only(['index', 'store', 'destroy']);
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
         Route::resource('customers', CustomerController::class)->only(['index', 'update', 'destroy']);
 
         // Marketing & Content
