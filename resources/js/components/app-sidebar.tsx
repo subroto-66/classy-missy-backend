@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Bell,
+    FileText,
     Images,
     Info,
     LayoutDashboard,
@@ -44,7 +45,7 @@ export function AppSidebar() {
             title: 'Analytics & Sales',
             href: '/dashboard',
             icon: LayoutDashboard,
-            badge: 'Hot',
+            // badge: 'Hot',
             badgeColor: 'bg-[#ff4c51] text-white',
         },
         {
@@ -111,6 +112,11 @@ export function AppSidebar() {
             icon: Info,
         },
         {
+            title: 'Policy Pages',
+            href: '/admin/policies',
+            icon: FileText,
+        },
+        {
             title: 'Store Settings & Brand',
             href: '/settings/appearance',
             icon: Settings,
@@ -171,44 +177,39 @@ export function AppSidebar() {
                                         asChild
                                         isActive={active}
                                         tooltip={{ children: item.title }}
-                                        className={`group/btn h-10 rounded-lg px-3.5 transition-all text-[13.5px] font-medium ${
-                                            active
-                                                ? '!bg-gradient-to-r !from-primary !to-[var(--primary-hover)] !text-white !shadow-[0_2px_6px_0_rgba(var(--primary-rgb),0.48)] font-semibold'
-                                                : 'text-[#5d596c] hover:bg-primary/10 hover:text-primary dark:text-[#cfcde4] dark:hover:bg-[#353952]'
-                                        }`}
+                                        className={`group/btn h-10 rounded-lg px-3.5 transition-all text-[13.5px] font-medium ${active
+                                            ? '!bg-gradient-to-r !from-primary !to-[var(--primary-hover)] !text-white !shadow-[0_2px_6px_0_rgba(var(--primary-rgb),0.48)] font-semibold'
+                                            : 'text-[#5d596c] hover:bg-primary/10 hover:text-primary dark:text-[#cfcde4] dark:hover:bg-[#353952]'
+                                            }`}
                                     >
                                         <Link
                                             href={item.href}
                                             prefetch
-                                            className={`flex items-center justify-between w-full min-w-0 ${
-                                                active ? '!text-white' : ''
-                                            }`}
+                                            className={`flex items-center justify-between w-full min-w-0 ${active ? '!text-white' : ''
+                                                }`}
                                         >
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <item.icon
-                                                    className={`size-[18px] shrink-0 transition-colors ${
-                                                        active
-                                                            ? '!text-white'
-                                                            : 'text-[#82808b] group-hover/btn:text-primary dark:text-[#a5a3ae] dark:group-hover/btn:text-primary'
-                                                    }`}
+                                                    className={`size-[18px] shrink-0 transition-colors ${active
+                                                        ? '!text-white'
+                                                        : 'text-[#82808b] group-hover/btn:text-primary dark:text-[#a5a3ae] dark:group-hover/btn:text-primary'
+                                                        }`}
                                                 />
                                                 <span
-                                                    className={`truncate whitespace-nowrap transition-colors ${
-                                                        active
-                                                            ? '!text-white font-semibold'
-                                                            : 'text-[#5d596c] group-hover/btn:text-primary dark:text-[#cfcde4] dark:group-hover/btn:text-primary'
-                                                    }`}
+                                                    className={`truncate whitespace-nowrap transition-colors ${active
+                                                        ? '!text-white font-semibold'
+                                                        : 'text-[#5d596c] group-hover/btn:text-primary dark:text-[#cfcde4] dark:group-hover/btn:text-primary'
+                                                        }`}
                                                 >
                                                     {item.title}
                                                 </span>
                                             </div>
                                             {item.badge && (
                                                 <span
-                                                    className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap transition-colors ${
-                                                        active
-                                                            ? 'bg-white/25 !text-white'
-                                                            : item.badgeColor || 'bg-primary text-white'
-                                                    }`}
+                                                    className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap transition-colors ${active
+                                                        ? 'bg-white/25 !text-white'
+                                                        : item.badgeColor || 'bg-primary text-white'
+                                                        }`}
                                                 >
                                                     {item.badge}
                                                 </span>

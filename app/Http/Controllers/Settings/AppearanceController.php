@@ -28,8 +28,10 @@ class AppearanceController extends Controller
                 'frontend_logo' => Setting::get('frontend_logo', '/logo.svg'),
                 'frontend_logo_dark' => Setting::get('frontend_logo_dark', null),
                 'favicon' => Setting::get('favicon', '/favicon.svg'),
-                'site_title' => Setting::get('site_title', 'Classy Missy'),
+                'site_title' => $siteTitle = Setting::get('site_title', 'Classy Missy'),
                 'site_tagline' => Setting::get('site_tagline', "Women's Fashion & Lifestyle"),
+                'footer_copyright' => Setting::get('footer_copyright', "© {year} {$siteTitle}. All rights reserved."),
+                'footer_tagline' => Setting::get('footer_tagline', 'Made with care, for your everyday style.'),
                 'primary_color' => Setting::get('primary_color', '#171717'),
             ],
             'seo' => [
@@ -135,6 +137,8 @@ class AppearanceController extends Controller
             'favicon' => 'nullable|file|mimes:ico,png,svg,jpg,jpeg,webp|max:2048',
             'site_title' => 'nullable|string|max:100',
             'site_tagline' => 'nullable|string|max:150',
+            'footer_copyright' => 'nullable|string|max:255',
+            'footer_tagline' => 'nullable|string|max:255',
         ]);
 
         if ($request->hasFile('frontend_logo')) {
@@ -158,6 +162,14 @@ class AppearanceController extends Controller
 
         if ($request->has('site_tagline') && $request->site_tagline !== null) {
             Setting::set('site_tagline', trim($request->input('site_tagline')));
+        }
+
+        if ($request->has('footer_copyright')) {
+            Setting::set('footer_copyright', trim((string) $request->input('footer_copyright', '')));
+        }
+
+        if ($request->has('footer_tagline')) {
+            Setting::set('footer_tagline', trim((string) $request->input('footer_tagline', '')));
         }
 
         return back()->with('success', 'Storefront logos and branding updated successfully!');

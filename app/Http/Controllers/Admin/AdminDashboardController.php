@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,10 +36,95 @@ class AdminDashboardController extends Controller
         $ordersShipped = Order::where('status', 'shipped')->count();
         $ordersDelivered = Order::where('status', 'delivered')->count();
         $ordersCancelled = Order::where('status', 'cancelled')->count();
+        $todayOrdersCount = Order::whereDate('placed_at', today())->count();
+        $totalOrdersValue = (float) Order::sum('total_amount');
+
+        // Payment Breakdown
+        $paymentPaid = Order::where('payment_status', 'paid')->count();
+        $paymentUnpaid = Order::where('payment_status', 'unpaid')->count();
+        $paymentRefunded = Order::where('payment_status', 'refunded')->count();
 
         // Fulfillment Rate
         $fulfilledCount = $ordersDelivered + $ordersShipped;
-        $fulfillmentRate = $totalOrdersCount > 0 ? round(($fulfilledCount / $totalOrdersCount) * 100, 1) : 92.5;
+        $fulfillmentRate = $totalOrdersCount > 0 ? round(($fulfilledCount / $totalOrdersCount) * 100, 1) : 0;
+
+        // Filtered Order Status Overview (default 1d = today, plus 7d, 15d, 30d, all, custom)
+        $period = (string) $request->input('period', '1d');
+        $allowedPeriods = ['all', '1d', '7d', '15d', '30d', 'custom'];
+        if (! in_array($period, $allowedPeriods, true)) {
+            $period = '1d';
+        }
+
+        $startDateInput = trim((string) $request->input('start_date', ''));
+        $endDateInput = trim((string) $request->input('end_date', ''));
+        $rangeStart = null;
+        $rangeEnd = null;
+        $periodLabel = 'All Time';
+
+        if ($period === '1d') {
+            $rangeStart = today()->startOfDay();
+            $rangeEnd = today()->endOfDay();
+            $periodLabel = 'Today (1 Day)';
+        } elseif ($period === '7d') {
+            $rangeStart = today()->subDays(6)->startOfDay();
+            $rangeEnd = today()->endOfDay();
+            $periodLabel = 'Last 7 Days';
+        } elseif ($period === '15d') {
+            $rangeStart = today()->subDays(14)->startOfDay();
+            $rangeEnd = today()->endOfDay();
+            $periodLabel = 'Last 15 Days';
+        } elseif ($period === '30d') {
+            $rangeStart = today()->subDays(29)->startOfDay();
+            $rangeEnd = today()->endOfDay();
+            $periodLabel = 'Last 30 Days';
+        } elseif ($period === 'custom') {
+            try {
+                if ($startDateInput !== '') {
+                    $rangeStart = Carbon::parse($startDateInput)->startOfDay();
+                }
+                if ($endDateInput !== '') {
+                    $rangeEnd = Carbon::parse($endDateInput)->endOfDay();
+                }
+                if ($rangeStart && $rangeEnd && $rangeStart->gt($rangeEnd)) {
+                    [$rangeStart, $rangeEnd] = [$rangeEnd->copy()->startOfDay(), $rangeStart->copy()->endOfDay()];
+                    [$startDateInput, $endDateInput] = [$endDateInput, $startDateInput];
+                }
+            } catch (\Throwable) {
+                $rangeStart = null;
+                $rangeEnd = null;
+            }
+
+            if ($rangeStart && $rangeEnd) {
+                $periodLabel = $rangeStart->format('M d, Y') . ' – ' . $rangeEnd->format('M d, Y');
+            } elseif ($rangeStart) {
+                $periodLabel = 'From ' . $rangeStart->format('M d, Y');
+            } elseif ($rangeEnd) {
+                $periodLabel = 'Until ' . $rangeEnd->format('M d, Y');
+            } else {
+                $periodLabel = 'Custom Date Range';
+            }
+        }
+
+        $overviewQuery = Order::query();
+        if ($rangeStart && $rangeEnd) {
+            $overviewQuery->whereBetween('placed_at', [$rangeStart, $rangeEnd]);
+        } elseif ($rangeStart) {
+            $overviewQuery->where('placed_at', '>=', $rangeStart);
+        } elseif ($rangeEnd) {
+            $overviewQuery->where('placed_at', '<=', $rangeEnd);
+        }
+
+        $ovTotal = (clone $overviewQuery)->count();
+        $ovPending = (clone $overviewQuery)->where('status', 'pending')->count();
+        $ovProcessing = (clone $overviewQuery)->where('status', 'processing')->count();
+        $ovShipped = (clone $overviewQuery)->where('status', 'shipped')->count();
+        $ovDelivered = (clone $overviewQuery)->where('status', 'delivered')->count();
+        $ovCancelled = (clone $overviewQuery)->where('status', 'cancelled')->count();
+        $ovPaid = (clone $overviewQuery)->where('payment_status', 'paid')->count();
+        $ovUnpaid = (clone $overviewQuery)->where('payment_status', 'unpaid')->count();
+        $ovRefunded = (clone $overviewQuery)->where('payment_status', 'refunded')->count();
+        $ovTotalValue = (float) (clone $overviewQuery)->sum('total_amount');
+        $ovFulfillmentRate = $ovTotal > 0 ? round((($ovDelivered + $ovShipped) / $ovTotal) * 100, 1) : 0;
 
         // Low stock products
         $lowStockProducts = Product::whereColumn('stock_quantity', '<=', 'low_stock_threshold')
@@ -198,9 +284,11 @@ class AdminDashboardController extends Controller
 
         return Inertia::render('admin/dashboard', [
             'stats' => [
-                'totalRevenue' => $totalRevenue > 0 ? $totalRevenue : 23720.00,
+                'totalRevenue' => $totalRevenue,
                 'revenueGrowth' => '+18.4%',
                 'totalOrders' => $totalOrdersCount,
+                'todayOrders' => $todayOrdersCount,
+                'totalOrdersValue' => $totalOrdersValue,
                 'ordersGrowth' => '+12.6%',
                 'aov' => $aov,
                 'aovGrowth' => '+5.2%',
@@ -215,6 +303,34 @@ class AdminDashboardController extends Controller
                     'shipped' => $ordersShipped,
                     'delivered' => $ordersDelivered,
                     'cancelled' => $ordersCancelled,
+                ],
+                'paymentStatus' => [
+                    'paid' => $paymentPaid,
+                    'unpaid' => $paymentUnpaid,
+                    'refunded' => $paymentRefunded,
+                ],
+            ],
+            'orderOverview' => [
+                'totalOrders' => $ovTotal,
+                'totalOrdersValue' => $ovTotalValue,
+                'fulfillmentRate' => $ovFulfillmentRate,
+                'ordersStatus' => [
+                    'pending' => $ovPending,
+                    'processing' => $ovProcessing,
+                    'shipped' => $ovShipped,
+                    'delivered' => $ovDelivered,
+                    'cancelled' => $ovCancelled,
+                ],
+                'paymentStatus' => [
+                    'paid' => $ovPaid,
+                    'unpaid' => $ovUnpaid,
+                    'refunded' => $ovRefunded,
+                ],
+                'filter' => [
+                    'period' => $period,
+                    'start_date' => $startDateInput,
+                    'end_date' => $endDateInput,
+                    'label' => $periodLabel,
                 ],
             ],
             'recentOrders' => $recentOrders,
