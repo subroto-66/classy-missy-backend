@@ -47,6 +47,8 @@ type Props = {
         favicon?: string;
         site_title?: string;
         site_tagline?: string;
+        footer_copyright?: string;
+        footer_tagline?: string;
         primary_color?: string;
     };
     seo?: {
@@ -106,6 +108,12 @@ export default function Appearance({
 
     const [siteTitle, setSiteTitle] = useState(storefront?.site_title || 'Classy Missy');
     const [siteTagline, setSiteTagline] = useState(storefront?.site_tagline || "Women's Fashion & Lifestyle");
+    const [footerCopyright, setFooterCopyright] = useState(
+        storefront?.footer_copyright ?? '© {year} Classy Missy. All rights reserved.'
+    );
+    const [footerTagline, setFooterTagline] = useState(
+        storefront?.footer_tagline ?? 'Made with care, for your everyday style.'
+    );
 
     // Light Logo State
     const [frontendLogoFile, setFrontendLogoFile] = useState<File | null>(null);
@@ -185,6 +193,8 @@ export default function Appearance({
         if (faviconFile) formData.append('favicon', faviconFile);
         formData.append('site_title', siteTitle.trim());
         formData.append('site_tagline', siteTagline.trim());
+        formData.append('footer_copyright', footerCopyright.trim());
+        formData.append('footer_tagline', footerTagline.trim());
 
         router.post('/settings/appearance/storefront', formData, {
             forceFormData: true,
@@ -208,8 +218,8 @@ export default function Appearance({
             target === 'frontend_light'
                 ? 'Storefront Light Logo'
                 : target === 'frontend_dark'
-                ? 'Storefront Dark Logo'
-                : 'Favicon';
+                    ? 'Storefront Dark Logo'
+                    : 'Favicon';
 
         if (!confirm(`Are you sure you want to reset the ${label}?`)) return;
         setSavingStorefront(true);
@@ -218,8 +228,8 @@ export default function Appearance({
             target === 'frontend_light'
                 ? 'reset_logo_light'
                 : target === 'frontend_dark'
-                ? 'reset_logo_dark'
-                : 'reset_favicon';
+                    ? 'reset_logo_dark'
+                    : 'reset_favicon';
 
         router.post(
             '/settings/appearance/storefront',
@@ -277,8 +287,8 @@ export default function Appearance({
             target === 'light'
                 ? 'Admin Light Logo'
                 : target === 'dark'
-                ? 'Admin Dark Logo'
-                : 'All Admin Branding';
+                    ? 'Admin Dark Logo'
+                    : 'All Admin Branding';
 
         if (!confirm(`Are you sure you want to reset ${label}?`)) return;
         setSavingAdmin(true);
@@ -287,8 +297,8 @@ export default function Appearance({
             target === 'light'
                 ? 'reset_admin_light'
                 : target === 'dark'
-                ? 'reset_admin_dark'
-                : 'reset';
+                    ? 'reset_admin_dark'
+                    : 'reset';
 
         router.post(
             '/settings/appearance/logo',
@@ -505,9 +515,6 @@ export default function Appearance({
                                 Live Dynamic
                             </Badge>
                         </h2>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                            Manage storefront & admin light and dark logos, favicon, primary theme color, SEO metadata, and tracking codes.
-                        </p>
                     </div>
 
                     <a
@@ -526,11 +533,10 @@ export default function Appearance({
                     <button
                         type="button"
                         onClick={() => setActiveTab('logos')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            activeTab === 'logos'
-                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
-                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === 'logos'
+                            ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                            : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                            }`}
                     >
                         <ImageIcon className="size-4" />
                         <span>Logos & Favicon</span>
@@ -539,11 +545,10 @@ export default function Appearance({
                     <button
                         type="button"
                         onClick={() => setActiveTab('theme')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            activeTab === 'theme'
-                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
-                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === 'theme'
+                            ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                            : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                            }`}
                     >
                         <Palette className="size-4" />
                         <span>Store Theme & Color</span>
@@ -552,11 +557,10 @@ export default function Appearance({
                     <button
                         type="button"
                         onClick={() => setActiveTab('shipping')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            activeTab === 'shipping'
-                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
-                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === 'shipping'
+                            ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                            : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                            }`}
                     >
                         <Truck className="size-4" />
                         <span>Shipping & Delivery</span>
@@ -565,11 +569,10 @@ export default function Appearance({
                     <button
                         type="button"
                         onClick={() => setActiveTab('seo')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            activeTab === 'seo'
-                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
-                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === 'seo'
+                            ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                            : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                            }`}
                     >
                         <Search className="size-4" />
                         <span>SEO & Meta Data</span>
@@ -578,11 +581,10 @@ export default function Appearance({
                     <button
                         type="button"
                         onClick={() => setActiveTab('tracking')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                            activeTab === 'tracking'
-                                ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
-                                : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === 'tracking'
+                            ? 'bg-white text-primary shadow-xs dark:bg-[#2f3349] dark:text-primary'
+                            : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                            }`}
                     >
                         <Code2 className="size-4" />
                         <span>Facebook & Google Tracking</span>
@@ -750,11 +752,10 @@ export default function Appearance({
                                                         key={`dark-preview-${displayFrontendDark}`}
                                                         src={displayFrontendDark}
                                                         alt="Storefront Dark Logo"
-                                                        className={`h-10 w-auto object-contain ${
-                                                            !frontendLogoDarkPreview && !currentFrontendLogoDark
-                                                                ? 'brightness-0 invert opacity-90'
-                                                                : ''
-                                                        }`}
+                                                        className={`h-10 w-auto object-contain ${!frontendLogoDarkPreview && !currentFrontendLogoDark
+                                                            ? 'brightness-0 invert opacity-90'
+                                                            : ''
+                                                            }`}
                                                     />
                                                 </div>
                                             </div>
@@ -882,6 +883,37 @@ export default function Appearance({
                                             value={siteTagline}
                                             onChange={(e) => setSiteTagline(e.target.value)}
                                             placeholder="Women's Fashion & Lifestyle"
+                                            className="mt-1 text-xs"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <Label htmlFor="footer-copyright" className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                                            Footer Copyright Text
+                                        </Label>
+                                        <Input
+                                            id="footer-copyright"
+                                            type="text"
+                                            value={footerCopyright}
+                                            onChange={(e) => setFooterCopyright(e.target.value)}
+                                            placeholder="© {year} Classy Missy. All rights reserved."
+                                            className="mt-1 text-xs"
+                                        />
+                                        <p className="text-[11px] text-neutral-400 mt-1">
+                                            Tip: Use <code className="font-mono">{'{year}'}</code> to automatically insert the current year.
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <Label htmlFor="footer-tagline" className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                                            Footer Right Tagline
+                                        </Label>
+                                        <Input
+                                            id="footer-tagline"
+                                            type="text"
+                                            value={footerTagline}
+                                            onChange={(e) => setFooterTagline(e.target.value)}
+                                            placeholder="Made with care, for your everyday style."
                                             className="mt-1 text-xs"
                                         />
                                     </div>
@@ -1138,11 +1170,10 @@ export default function Appearance({
                                                     setCustomColor(preset.hex);
                                                     handleSaveTheme(preset.hex);
                                                 }}
-                                                className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                                    isSelected
-                                                        ? 'border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900/10 dark:border-white dark:bg-white/5'
-                                                        : 'border-[#dbdade]/70 hover:border-neutral-400 bg-white dark:border-[#434968] dark:bg-[#25293c]'
-                                                }`}
+                                                className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${isSelected
+                                                    ? 'border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900/10 dark:border-white dark:bg-white/5'
+                                                    : 'border-[#dbdade]/70 hover:border-neutral-400 bg-white dark:border-[#434968] dark:bg-[#25293c]'
+                                                    }`}
                                             >
                                                 <div
                                                     className="size-8 rounded-lg shrink-0 shadow-inner flex items-center justify-center text-white"
@@ -1613,9 +1644,8 @@ export default function Appearance({
                                             </Label>
                                         </div>
 
-                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                                            pixelId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-neutral-100 text-neutral-500'
-                                        }`}>
+                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${pixelId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-neutral-100 text-neutral-500'
+                                            }`}>
                                             {pixelId ? 'Active' : 'Not Connected'}
                                         </span>
                                     </div>
@@ -1664,9 +1694,8 @@ export default function Appearance({
                                             </Label>
                                         </div>
 
-                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                                            gaId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-neutral-100 text-neutral-500'
-                                        }`}>
+                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${gaId ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-neutral-100 text-neutral-500'
+                                            }`}>
                                             {gaId ? 'Active' : 'Not Connected'}
                                         </span>
                                     </div>

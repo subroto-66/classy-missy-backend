@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\LandingPageController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PolicyController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SliderController;
@@ -56,8 +57,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('brands', BrandController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // Orders & Customers
-        Route::resource('orders', OrderController::class)->only(['index', 'destroy']);
+        Route::resource('orders', OrderController::class)->only(['index', 'store', 'destroy']);
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
         Route::resource('customers', CustomerController::class)->only(['index', 'update', 'destroy']);
 
         // Marketing & Content
@@ -67,6 +69,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('landing-pages', LandingPageController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('about', [AboutController::class, 'index'])->name('about.index');
         Route::match(['put', 'post'], 'about', [AboutController::class, 'update'])->name('about.update');
+        Route::get('policies', [PolicyController::class, 'index'])->name('policies.index');
+        Route::post('policies/{slug}', [PolicyController::class, 'update'])->name('policies.update');
 
         // Notifications
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

@@ -185,11 +185,8 @@ class OrderController extends Controller
                 ]);
             }
 
-            // Generate unique order number
-            $orderNumber = 'CM-' . mt_rand(10000, 99999);
-            while (Order::where('order_number', $orderNumber)->exists()) {
-                $orderNumber = 'CM-' . mt_rand(10000, 99999);
-            }
+            // Generate sequential order number starting from CM-001
+            $orderNumber = Order::generateNextOrderNumber();
 
             $subtotal = 0;
             $itemsData = [];
@@ -347,10 +344,18 @@ class OrderController extends Controller
      */
     public function show(string $orderNumberOrId): JsonResponse
     {
+        $clean = ltrim(trim($orderNumberOrId), '#');
+        $clean = preg_replace('/^CM[-_]/i', '', $clean);
+        $padded = is_numeric($clean) ? str_pad($clean, 3, '0', STR_PAD_LEFT) : $clean;
+
         $order = Order::with('items')
-            ->where('order_number', $orderNumberOrId)
-            ->orWhere('id', $orderNumberOrId)
+            ->where('order_number', $clean)
+            ->orWhere('order_number', $padded)
             ->first();
+
+        if (!$order && is_numeric($clean)) {
+            $order = Order::with('items')->where('id', (int) $clean)->first();
+        }
 
         if (!$order) {
             return response()->json([
@@ -387,10 +392,12 @@ class OrderController extends Controller
      */
     public function track(Request $request): JsonResponse
     {
-        $orderNumber = trim((string) $request->input('order_number', $request->input('order', '')));
-        $orderNumber = ltrim($orderNumber, '#');
+        $raw = trim((string) $request->input('order_number', $request->input('order', '')));
+        $clean = ltrim($raw, '#');
+        $clean = preg_replace('/^CM[-_]/i', '', $clean);
+        $padded = is_numeric($clean) ? str_pad($clean, 3, '0', STR_PAD_LEFT) : $clean;
 
-        if (empty($orderNumber)) {
+        if (empty($clean)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Please provide an order number to track.',
@@ -398,9 +405,13 @@ class OrderController extends Controller
         }
 
         $order = Order::with('items')
-            ->where('order_number', $orderNumber)
-            ->orWhere('id', $orderNumber)
+            ->where('order_number', $clean)
+            ->orWhere('order_number', $padded)
             ->first();
+
+        if (!$order && is_numeric($clean)) {
+            $order = Order::with('items')->where('id', (int) $clean)->first();
+        }
 
         if (!$order) {
             return response()->json([

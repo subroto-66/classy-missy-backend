@@ -7,7 +7,7 @@ import {
     ArrowDownRight,
     ArrowRight,
     ArrowUpRight,
-    Award,
+    Calendar,
     Check,
     CheckCircle2,
     ChevronDown,
@@ -28,12 +28,12 @@ import {
     ShieldCheck,
     ShoppingBag,
     ShoppingCart,
-    Sparkles,
     TrendingUp,
     Truck,
     UserCheck,
     Users,
     Wallet,
+    XCircle,
 } from 'lucide-react';
 import { ThemeColorPicker } from '@/components/theme-color-picker';
 import { Badge } from '@/components/ui/badge';
@@ -53,6 +53,8 @@ type Stats = {
     totalRevenue: number;
     revenueGrowth: string;
     totalOrders: number;
+    todayOrders?: number;
+    totalOrdersValue?: number;
     ordersGrowth: string;
     aov: number;
     aovGrowth: string;
@@ -67,6 +69,11 @@ type Stats = {
         shipped: number;
         delivered: number;
         cancelled: number;
+    };
+    paymentStatus?: {
+        paid: number;
+        unpaid: number;
+        refunded: number;
     };
 };
 
@@ -96,8 +103,33 @@ type ActivityItem = {
     amount: string;
 };
 
+type OrderOverviewData = {
+    totalOrders: number;
+    totalOrdersValue: number;
+    fulfillmentRate: number;
+    ordersStatus: {
+        pending: number;
+        processing: number;
+        shipped: number;
+        delivered: number;
+        cancelled: number;
+    };
+    paymentStatus: {
+        paid: number;
+        unpaid: number;
+        refunded: number;
+    };
+    filter: {
+        period: 'all' | '1d' | '7d' | '15d' | '30d' | 'custom';
+        start_date: string;
+        end_date: string;
+        label: string;
+    };
+};
+
 type Props = {
     stats: Stats;
+    orderOverview?: OrderOverviewData;
     recentOrders: Order[];
     topProducts: Array<Product & { units_sold?: number; brand_name?: string; category_name?: string }>;
     lowStockProducts: Product[];
@@ -108,6 +140,7 @@ type Props = {
 
 export default function VuexyAdminDashboard({
     stats,
+    orderOverview,
     recentOrders = [],
     topProducts = [],
     lowStockProducts = [],
@@ -117,8 +150,45 @@ export default function VuexyAdminDashboard({
 }: Props) {
     const page = usePage();
     const prefix = '';
-    const user = page.props.auth?.user as { name?: string; role?: { name?: string } } | undefined;
-    const userName = user?.name?.split(' ')[0] || 'Subroto';
+
+    const activeOverview: OrderOverviewData = orderOverview ?? {
+        totalOrders: stats.totalOrders,
+        totalOrdersValue: stats.totalOrdersValue ?? stats.totalRevenue,
+        fulfillmentRate: stats.fulfillmentRate,
+        ordersStatus: stats.ordersStatus,
+        paymentStatus: stats.paymentStatus ?? { paid: 0, unpaid: 0, refunded: 0 },
+        filter: { period: '1d', start_date: '', end_date: '', label: 'Today (1 Day)' },
+    };
+
+    const [selectedPeriod, setSelectedPeriod] = useState<'all' | '1d' | '7d' | '15d' | '30d' | 'custom'>(
+        activeOverview.filter.period || '1d'
+    );
+    const [customStartDate, setCustomStartDate] = useState(activeOverview.filter.start_date || '');
+    const [customEndDate, setCustomEndDate] = useState(activeOverview.filter.end_date || '');
+
+    const applyOverviewFilter = (
+        nextPeriod: 'all' | '1d' | '7d' | '15d' | '30d' | 'custom',
+        start = customStartDate,
+        end = customEndDate
+    ) => {
+        setSelectedPeriod(nextPeriod);
+        if (nextPeriod === 'custom') {
+            if (!start && !end) return;
+        }
+        router.get(
+            `${prefix}/dashboard`,
+            nextPeriod === 'custom'
+                ? { period: 'custom', start_date: start, end_date: end }
+                : nextPeriod === '1d'
+                    ? {}
+                    : { period: nextPeriod },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['orderOverview'],
+            }
+        );
+    };
 
     const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>('revenue');
     const [selectedYear, setSelectedYear] = useState('2026');
@@ -188,341 +258,259 @@ export default function VuexyAdminDashboard({
             <Head title="Vuexy eCommerce Dashboard - Classy Missy" />
 
             <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6 bg-[#f8f7fa] dark:bg-[#25293c] min-h-[calc(100vh-4rem)]">
-                {/* Dynamic Theme Brand Color Customizer */}
-                <ThemeColorPicker variant="card" />
 
-                {/* Row 1: Vuexy Congratulations Card + Statistics Card */}
-                <div className="grid gap-6 lg:grid-cols-12">
-                    {/* Vuexy Congratulations Hero Card (col-4) */}
-                    <Card className="lg:col-span-4 border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] relative overflow-hidden dark:border-[#434968] dark:bg-[#2f3349]">
-                        <CardContent className="p-6 flex flex-col justify-between h-full space-y-4">
+                {/* Row 1: Order Status Overview */}
+                <Card className="border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] dark:border-[#434968] dark:bg-[#2f3349]">
+                    <CardHeader className="flex flex-col gap-4 pb-4 border-b border-[#dbdade]/50 dark:border-[#434968]">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                             <div>
-                                <h3 className="text-lg font-bold text-[#444050] dark:text-[#cfcde4]">
-                                    Congratulations {userName}! 🎉
-                                </h3>
-                                <p className="text-xs text-[#82808b] dark:text-[#a5a3ae] mt-1">
-                                    Best seller skincare store of the month
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <CardTitle className="text-base font-bold text-[#444050] dark:text-[#cfcde4]">
+                                        Order Status Overview
+                                    </CardTitle>
+                                    <Badge variant="outline" className="text-[11px] font-semibold bg-primary/10 text-primary border-primary/20">
+                                        {activeOverview.totalOrders} Orders ({activeOverview.filter.label})
+                                    </Badge>
+                                    {(stats.todayOrders ?? 0) > 0 && (
+                                        <Badge className="text-[11px] bg-[#28c76f]/15 text-[#28c76f] border border-[#28c76f]/20 hover:bg-[#28c76f]/15">
+                                            +{stats.todayOrders} Today
+                                        </Badge>
+                                    )}
+                                </div>
+
                             </div>
 
-                            <div className="space-y-1">
-                                <div className="text-3xl font-extrabold text-primary font-sans">
-                                    ৳{Number(stats.totalRevenue).toLocaleString()}
-                                </div>
-                                <div className="text-xs font-medium text-[#82808b] dark:text-[#a5a3ae]">
-                                    78% of monthly target achieved
-                                </div>
-                            </div>
-
-                            <div className="pt-2">
-                                <Button
-                                    asChild
-                                    className="bg-primary hover:bg-[var(--primary-hover)] text-white shadow-[0_2px_4px_rgba(var(--primary-rgb),0.4)] rounded-lg text-xs font-semibold h-9 px-4"
-                                >
-                                    <Link href={`${prefix}/admin/orders`}>View Store Sales</Link>
-                                </Button>
-                            </div>
-
-                            {/* Vuexy Iconic Trophy / Star Vector Graphic */}
-                            <div className="absolute right-3 bottom-3 opacity-90 pointer-events-none">
-                                <div className="relative flex size-28 items-center justify-center">
-                                    <div className="absolute size-24 rounded-full bg-primary/10 dark:bg-primary/20 animate-pulse" />
-                                    <Award className="size-16 text-primary stroke-[1.5]" />
-                                    <Sparkles className="absolute top-2 right-4 size-5 text-[#ff9f43] animate-bounce" />
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Vuexy Statistics Card (col-8) */}
-                    <Card className="lg:col-span-8 border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] dark:border-[#434968] dark:bg-[#2f3349]">
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <div>
-                                <CardTitle className="text-base font-bold text-[#444050] dark:text-[#cfcde4]">
-                                    Statistics
-                                </CardTitle>
-                                <CardDescription className="text-xs text-[#82808b] dark:text-[#a5a3ae]">
-                                    Updated real-time across all channels
-                                </CardDescription>
-                            </div>
-                            <span className="text-xs text-[#82808b] dark:text-[#a5a3ae]">Live Operations</span>
-                        </CardHeader>
-
-                        <CardContent className="pt-4 pb-6">
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-                                {/* Stat 1: Sales (Primary Avatar) */}
-                                <div className="flex items-center gap-3.5">
-                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <TrendingUp className="size-5" />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <h4 className="text-lg font-bold text-[#444050] dark:text-[#cfcde4]">
-                                            {stats.totalOrders * 45}k
-                                        </h4>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">Sales Units</p>
-                                    </div>
-                                </div>
-
-                                {/* Stat 2: Customers (Cyan Avatar) */}
-                                <div className="flex items-center gap-3.5">
-                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#00bad1]/10 text-[#00bad1]">
-                                        <Users className="size-5" />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <h4 className="text-lg font-bold text-[#444050] dark:text-[#cfcde4]">
-                                            {stats.totalCustomers}
-                                        </h4>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">Customers</p>
-                                    </div>
-                                </div>
-
-                                {/* Stat 3: Products (Red Avatar) */}
-                                <div className="flex items-center gap-3.5">
-                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#ff4c51]/10 text-[#ff4c51]">
-                                        <ShoppingBag className="size-5" />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <h4 className="text-lg font-bold text-[#444050] dark:text-[#cfcde4]">
-                                            {stats.totalProducts}
-                                        </h4>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">Products</p>
-                                    </div>
-                                </div>
-
-                                {/* Stat 4: Revenue (Green Avatar) */}
-                                <div className="flex items-center gap-3.5">
-                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#28c76f]/10 text-[#28c76f]">
-                                        <DollarSign className="size-5" />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <h4 className="text-lg font-bold text-[#444050] dark:text-[#cfcde4]">
-                                            ৳{(stats.totalRevenue / 1000).toFixed(1)}k
-                                        </h4>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">Revenue</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Row 2: Vuexy Revenue Report (col-8) + Generated Leads / Conversion (col-4) */}
-                <div className="grid gap-6 lg:grid-cols-12">
-                    {/* Revenue Report Card with Inner Split Grid (col-8) */}
-                    <Card className="lg:col-span-8 border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] dark:border-[#434968] dark:bg-[#2f3349]">
-                        <div className="grid md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[#dbdade]/60 dark:divide-[#434968]">
-                            {/* Left: Bar Chart Section (col-8) */}
-                            <div className="md:col-span-8 p-6 space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <h4 className="text-base font-bold text-[#444050] dark:text-[#cfcde4]">
-                                            Revenue Report
-                                        </h4>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">
-                                            Weekly revenue analytics
-                                        </p>
-                                    </div>
-
-                                    {/* Metric Toggles */}
-                                    <div className="flex items-center gap-3 text-xs">
-                                        <button
-                                            type="button"
-                                            onClick={() => setChartMetric('revenue')}
-                                            className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                                        >
-                                            <span className="size-2.5 rounded-full bg-primary" />
-                                            <span className={chartMetric === 'revenue' ? 'text-primary' : 'text-[#82808b]'}>
-                                                Earning (৳)
-                                            </span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setChartMetric('orders')}
-                                            className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                                        >
-                                            <span className="size-2.5 rounded-full bg-[#ff9f43]" />
-                                            <span className={chartMetric === 'orders' ? 'text-[#ff9f43]' : 'text-[#82808b]'}>
-                                                Orders
-                                            </span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Vuexy Styled Bar Visualizer */}
-                                <div className="relative h-56 pt-6">
-                                    {/* Gridlines */}
-                                    <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-[#a5a3ae]">
-                                        <div className="border-b border-[#dbdade]/30 pb-1">
-                                            {chartMetric === 'revenue' ? `৳${maxRevenue.toLocaleString()}` : `${maxOrders} orders`}
-                                        </div>
-                                        <div className="border-b border-[#dbdade]/30 pb-1">
-                                            {chartMetric === 'revenue' ? `৳${Math.round(maxRevenue * 0.5).toLocaleString()}` : `${Math.round(maxOrders * 0.5)} orders`}
-                                        </div>
-                                        <div className="border-b border-[#dbdade]/60">0</div>
-                                    </div>
-
-                                    {/* Bars */}
-                                    <div className="absolute inset-x-0 bottom-4 top-6 flex items-end justify-between gap-3 px-4">
-                                        {salesTrend.map((day, idx) => {
-                                            const val = chartMetric === 'revenue' ? day.revenue : day.orders;
-                                            const max = chartMetric === 'revenue' ? maxRevenue : maxOrders;
-                                            const pct = Math.max(16, Math.round((val / max) * 100));
-                                            const isHovered = hoveredPoint?.date === day.date;
-
-                                            return (
-                                                <div
-                                                    key={idx}
-                                                    className="group relative flex flex-1 flex-col items-center justify-end h-full cursor-pointer"
-                                                    onMouseEnter={() => setHoveredPoint(day)}
-                                                    onMouseLeave={() => setHoveredPoint(null)}
-                                                >
-                                                    {isHovered && (
-                                                        <div className="absolute -top-12 z-30 rounded-lg bg-[#2f3349] px-2.5 py-1 text-xs text-white shadow-xl whitespace-nowrap dark:bg-white dark:text-[#2f3349]">
-                                                            {day.date}: ৳{day.revenue.toLocaleString()} ({day.orders} orders)
-                                                        </div>
-                                                    )}
-
-                                                    {/* Double Bar (Revenue & Target) */}
-                                                    <div className="flex items-end gap-1 w-full max-w-[32px]">
-                                                        <div
-                                                            style={{ height: `${pct}%` }}
-                                                            className={`w-1/2 rounded-t-md transition-all ${
-                                                                chartMetric === 'revenue'
-                                                                    ? 'bg-primary group-hover:bg-[var(--primary-hover)]'
-                                                                    : 'bg-[#ff9f43] group-hover:bg-[#f5902f]'
-                                                            }`}
-                                                        />
-                                                        <div
-                                                            style={{ height: `${Math.round(pct * 0.65)}%` }}
-                                                            className="w-1/2 rounded-t-md bg-[#dbdade] dark:bg-[#434968]"
-                                                        />
-                                                    </div>
-
-                                                    <span className="absolute -bottom-5 text-[11px] font-medium text-[#82808b]">
-                                                        {day.shortDay}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Right: Budget & Progress Section (col-4) */}
-                            <div className="md:col-span-4 p-6 flex flex-col justify-between space-y-4">
-                                <div className="space-y-1">
-                                    <div className="flex items-center justify-between">
-                                        <select
-                                            value={selectedYear}
-                                            onChange={(e) => setSelectedYear(e.target.value)}
-                                            className="rounded-lg border border-[#dbdade] bg-[#f8f7fa] px-2.5 py-1 text-xs font-semibold text-[#444050] dark:border-[#434968] dark:bg-[#25293c] dark:text-[#cfcde4]"
-                                        >
-                                            <option value="2026">2026</option>
-                                            <option value="2025">2025</option>
-                                        </select>
-                                    </div>
-                                    <div className="pt-2">
-                                        <h3 className="text-2xl font-extrabold text-[#444050] dark:text-[#cfcde4]">
-                                            ৳25,825
-                                        </h3>
-                                        <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">
-                                            Budget: ৳56,800
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Circular Radial Meter (Vuexy Style) */}
-                                <div className="flex items-center justify-center py-2">
-                                    <div className="relative flex size-28 items-center justify-center">
-                                        <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-                                            <path
-                                                className="text-[#dbdade] dark:text-[#434968]"
-                                                strokeWidth="3.5"
-                                                stroke="currentColor"
-                                                fill="none"
-                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                            />
-                                            <path
-                                                className="text-primary"
-                                                strokeDasharray="78, 100"
-                                                strokeWidth="3.5"
-                                                strokeLinecap="round"
-                                                stroke="currentColor"
-                                                fill="none"
-                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                            />
-                                        </svg>
-                                        <div className="absolute flex flex-col items-center">
-                                            <span className="text-lg font-extrabold text-[#444050] dark:text-[#cfcde4]">
-                                                78%
-                                            </span>
-                                            <span className="text-[10px] text-[#82808b]">Target</span>
-                                        </div>
-                                    </div>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <div className="flex items-center gap-2 text-[11px] text-[#82808b] dark:text-[#a5a3ae] bg-[#f8f7fa] dark:bg-[#25293c] px-3 py-1.5 rounded-lg border border-[#dbdade]/60 dark:border-[#434968]">
+                                    <span>
+                                        Paid: <strong className="text-[#28c76f]">{activeOverview.paymentStatus.paid}</strong>
+                                    </span>
+                                    <span>•</span>
+                                    <span>
+                                        Unpaid: <strong className="text-[#ff9f43]">{activeOverview.paymentStatus.unpaid}</strong>
+                                    </span>
+                                    <span>•</span>
+                                    <span>
+                                        Value: <strong className="text-[#444050] dark:text-[#cfcde4]">৳{Number(activeOverview.totalOrdersValue).toLocaleString()}</strong>
+                                    </span>
                                 </div>
 
                                 <Button
+                                    asChild
                                     size="sm"
-                                    className="w-full bg-primary hover:bg-[var(--primary-hover)] text-white rounded-lg text-xs font-semibold h-8 shadow-[0_2px_4px_rgba(var(--primary-rgb),0.4)]"
+                                    className="bg-primary hover:bg-[var(--primary-hover)] text-white shadow-[0_2px_4px_rgba(var(--primary-rgb),0.4)] rounded-lg text-xs font-semibold h-8 px-3.5"
                                 >
-                                    Increase Budget
+                                    <Link href={`${prefix}/admin/orders`}>
+                                        Manage All Orders
+                                        <ArrowRight className="size-3.5 ml-1" />
+                                    </Link>
                                 </Button>
                             </div>
                         </div>
-                    </Card>
 
-                    {/* Generated Leads / Conversion Rate Card (col-4) */}
-                    <Card className="lg:col-span-4 border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] dark:border-[#434968] dark:bg-[#2f3349]">
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <div>
-                                <CardTitle className="text-base font-bold text-[#444050] dark:text-[#cfcde4]">
-                                    Generated Leads
-                                </CardTitle>
-                                <CardDescription className="text-xs text-[#82808b] dark:text-[#a5a3ae]">
-                                    Monthly Store Report
-                                </CardDescription>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#28c76f]">
-                                <ArrowUpRight className="size-3.5" /> +15.8%
-                            </span>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4 pt-2">
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-1">
-                                    <div className="text-3xl font-extrabold text-[#444050] dark:text-[#cfcde4]">
-                                        4,350
-                                    </div>
-                                    <p className="text-xs text-[#82808b] dark:text-[#a5a3ae]">
-                                        Visitors converted into customers
-                                    </p>
-                                </div>
-
-                                <div className="flex size-14 items-center justify-center rounded-full bg-[#28c76f]/10 text-[#28c76f]">
-                                    <UserCheck className="size-7" />
-                                </div>
-                            </div>
-
-                            {/* Category Share Bars */}
-                            <div className="space-y-3 pt-3 border-t border-[#dbdade]/50 dark:border-[#434968]">
-                                {categoriesStats.slice(0, 3).map((cat) => (
-                                    <div key={cat.id} className="space-y-1 text-xs">
-                                        <div className="flex justify-between font-semibold">
-                                            <span className="text-[#444050] dark:text-[#cfcde4]">{cat.name}</span>
-                                            <span className="text-primary">{cat.share_percentage}%</span>
-                                        </div>
-                                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#f8f7fa] dark:bg-[#25293c]">
-                                            <div
-                                                className="h-full rounded-full bg-gradient-to-r from-primary to-[var(--primary-light)]"
-                                                style={{ width: `${cat.share_percentage}%` }}
-                                            />
-                                        </div>
-                                    </div>
+                        {/* Date Filter Bar: All, 1d, 7d, 15d, 30d, Custom */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
+                            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-lg bg-[#f8f7fa] dark:bg-[#25293c] border border-[#dbdade]/60 dark:border-[#434968] w-fit">
+                                {[
+                                    { id: '1d', label: 'Today (1 Day)' },
+                                    { id: '7d', label: '7 Days' },
+                                    { id: '15d', label: '15 Days' },
+                                    { id: '30d', label: '30 Days' },
+                                    { id: 'all', label: 'All Time' },
+                                    { id: 'custom', label: 'Custom Date' },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => applyOverviewFilter(opt.id as typeof selectedPeriod)}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${selectedPeriod === opt.id
+                                            ? 'bg-primary text-white shadow-xs'
+                                            : 'text-[#5d596c] hover:text-primary dark:text-[#a5a3ae] dark:hover:text-white'
+                                            }`}
+                                    >
+                                        {opt.id === 'custom' && <Calendar className="size-3" />}
+                                        <span>{opt.label}</span>
+                                    </button>
                                 ))}
                             </div>
-                        </CardContent>
-                    </Card>
-                </div>
+
+                            {selectedPeriod === 'custom' && (
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        applyOverviewFilter('custom', customStartDate, customEndDate);
+                                    }}
+                                    className="flex flex-wrap items-center gap-2 text-xs"
+                                >
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="text-[#82808b] dark:text-[#a5a3ae] font-medium">From:</span>
+                                        <input
+                                            type="date"
+                                            value={customStartDate}
+                                            onChange={(e) => setCustomStartDate(e.target.value)}
+                                            className="rounded-md border border-[#dbdade] bg-white px-2.5 py-1.5 text-xs text-[#444050] focus:border-primary focus:outline-none dark:border-[#434968] dark:bg-[#25293c] dark:text-[#cfcde4]"
+                                        />
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="text-[#82808b] dark:text-[#a5a3ae] font-medium">To:</span>
+                                        <input
+                                            type="date"
+                                            value={customEndDate}
+                                            onChange={(e) => setCustomEndDate(e.target.value)}
+                                            className="rounded-md border border-[#dbdade] bg-white px-2.5 py-1.5 text-xs text-[#444050] focus:border-primary focus:outline-none dark:border-[#434968] dark:bg-[#25293c] dark:text-[#cfcde4]"
+                                        />
+                                    </div>
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={!customStartDate && !customEndDate}
+                                        className="h-8 px-3 text-xs font-semibold border-primary/40 text-primary hover:bg-primary/5"
+                                    >
+                                        Apply Range
+                                    </Button>
+                                </form>
+                            )}
+                        </div>
+                    </CardHeader>
+
+                    <CardContent className="pt-5 pb-6 space-y-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                            {[
+                                {
+                                    label: 'All Orders',
+                                    count: activeOverview.totalOrders,
+                                    sub: 'Total placed',
+                                    href: `${prefix}/admin/orders`,
+                                    icon: ShoppingCart,
+                                    iconBg: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
+                                    borderHover: 'hover:border-neutral-400/60',
+                                },
+                                {
+                                    label: 'Pending',
+                                    count: activeOverview.ordersStatus.pending,
+                                    sub: 'Awaiting review',
+                                    href: `${prefix}/admin/orders?status=pending`,
+                                    icon: Clock,
+                                    iconBg: 'bg-primary/10 text-primary',
+                                    borderHover: 'hover:border-primary/50',
+                                },
+                                {
+                                    label: 'Processing',
+                                    count: activeOverview.ordersStatus.processing,
+                                    sub: 'Packing items',
+                                    href: `${prefix}/admin/orders?status=processing`,
+                                    icon: Package,
+                                    iconBg: 'bg-[#ff9f43]/15 text-[#ff9f43]',
+                                    borderHover: 'hover:border-[#ff9f43]/50',
+                                },
+                                {
+                                    label: 'Shipped',
+                                    count: activeOverview.ordersStatus.shipped,
+                                    sub: 'In transit',
+                                    href: `${prefix}/admin/orders?status=shipped`,
+                                    icon: Truck,
+                                    iconBg: 'bg-[#00bad1]/15 text-[#00bad1]',
+                                    borderHover: 'hover:border-[#00bad1]/50',
+                                },
+                                {
+                                    label: 'Delivered',
+                                    count: activeOverview.ordersStatus.delivered,
+                                    sub: 'Completed',
+                                    href: `${prefix}/admin/orders?status=delivered`,
+                                    icon: CheckCircle2,
+                                    iconBg: 'bg-[#28c76f]/15 text-[#28c76f]',
+                                    borderHover: 'hover:border-[#28c76f]/50',
+                                },
+                                {
+                                    label: 'Cancelled',
+                                    count: activeOverview.ordersStatus.cancelled,
+                                    sub: 'Voided orders',
+                                    href: `${prefix}/admin/orders?status=cancelled`,
+                                    icon: XCircle,
+                                    iconBg: 'bg-[#ff4c51]/15 text-[#ff4c51]',
+                                    borderHover: 'hover:border-[#ff4c51]/50',
+                                },
+                            ].map((item) => {
+                                const Icon = item.icon;
+                                const pct = activeOverview.totalOrders > 0 ? Math.round((item.count / activeOverview.totalOrders) * 100) : 0;
+                                return (
+                                    <Link
+                                        key={item.label}
+                                        href={item.href}
+                                        className={`group rounded-xl border border-[#dbdade]/60 dark:border-[#434968] bg-[#f8f7fa]/60 dark:bg-[#25293c]/60 p-4 transition-all hover:bg-white dark:hover:bg-[#2f3349] hover:shadow-sm ${item.borderHover}`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <div className={`flex size-10 items-center justify-center rounded-xl ${item.iconBg}`}>
+                                                <Icon className="size-5" />
+                                            </div>
+                                            {item.label !== 'All Orders' && (
+                                                <span className="text-[11px] font-semibold text-[#82808b] dark:text-[#a5a3ae]">
+                                                    {pct}%
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="mt-3">
+                                            <div className="text-2xl font-extrabold text-[#444050] dark:text-[#cfcde4]">
+                                                {item.count}
+                                            </div>
+                                            <div className="text-xs font-semibold text-[#444050] dark:text-[#cfcde4] mt-0.5 flex items-center justify-between">
+                                                <span>{item.label}</span>
+                                                <ArrowUpRight className="size-3.5 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-primary" />
+                                            </div>
+                                            <p className="text-[11px] text-[#82808b] dark:text-[#a5a3ae]">
+                                                {item.sub}
+                                            </p>
+                                        </div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+
+                        {/* Fulfillment Progress Strip */}
+                        <div className="space-y-2 pt-1">
+                            <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-[#444050] dark:text-[#cfcde4]">
+                                    Order Pipeline Distribution
+                                </span>
+                                <span className="text-[#82808b] dark:text-[#a5a3ae]">
+                                    Fulfillment Rate: <strong className="text-[#28c76f]">{activeOverview.fulfillmentRate}%</strong>
+                                </span>
+                            </div>
+                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#f1f0f5] dark:bg-[#25293c] flex">
+                                {activeOverview.totalOrders > 0 && (
+                                    <>
+                                        <div
+                                            title={`Pending: ${activeOverview.ordersStatus.pending}`}
+                                            style={{ width: `${(activeOverview.ordersStatus.pending / activeOverview.totalOrders) * 100}%` }}
+                                            className="bg-primary transition-all"
+                                        />
+                                        <div
+                                            title={`Processing: ${activeOverview.ordersStatus.processing}`}
+                                            style={{ width: `${(activeOverview.ordersStatus.processing / activeOverview.totalOrders) * 100}%` }}
+                                            className="bg-[#ff9f43] transition-all"
+                                        />
+                                        <div
+                                            title={`Shipped: ${activeOverview.ordersStatus.shipped}`}
+                                            style={{ width: `${(activeOverview.ordersStatus.shipped / activeOverview.totalOrders) * 100}%` }}
+                                            className="bg-[#00bad1] transition-all"
+                                        />
+                                        <div
+                                            title={`Delivered: ${activeOverview.ordersStatus.delivered}`}
+                                            style={{ width: `${(activeOverview.ordersStatus.delivered / activeOverview.totalOrders) * 100}%` }}
+                                            className="bg-[#28c76f] transition-all"
+                                        />
+                                        <div
+                                            title={`Cancelled: ${activeOverview.ordersStatus.cancelled}`}
+                                            style={{ width: `${(activeOverview.ordersStatus.cancelled / activeOverview.totalOrders) * 100}%` }}
+                                            className="bg-[#ff4c51] transition-all"
+                                        />
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
 
                 {/* Row 3: Vuexy Datatable for Orders */}
                 <Card className="border border-[#dbdade]/70 bg-white shadow-[0_2px_6px_0_rgba(47,43,61,0.08)] dark:border-[#434968] dark:bg-[#2f3349]">
@@ -546,33 +534,30 @@ export default function VuexyAdminDashboard({
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('all')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'all'
-                                        ? 'bg-primary text-white shadow-xs'
-                                        : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'all'
+                                    ? 'bg-primary text-white shadow-xs'
+                                    : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
+                                    }`}
                             >
                                 All ({recentOrders.length})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('processing')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'processing'
-                                        ? 'bg-primary text-white shadow-xs'
-                                        : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'processing'
+                                    ? 'bg-primary text-white shadow-xs'
+                                    : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
+                                    }`}
                             >
                                 Processing ({stats.ordersStatus.processing})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOrderStatusTab('delivered')}
-                                className={`rounded-md px-3 py-1 font-semibold transition ${
-                                    orderStatusTab === 'delivered'
-                                        ? 'bg-primary text-white shadow-xs'
-                                        : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
-                                }`}
+                                className={`rounded-md px-3 py-1 font-semibold transition ${orderStatusTab === 'delivered'
+                                    ? 'bg-primary text-white shadow-xs'
+                                    : 'text-[#5d596c] hover:text-primary dark:text-[#cfcde4]'
+                                    }`}
                             >
                                 Delivered ({stats.ordersStatus.delivered})
                             </button>
@@ -630,11 +615,10 @@ export default function VuexyAdminDashboard({
                                                     {order.placed_at}
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${
-                                                        order.payment_status === 'paid'
-                                                            ? 'bg-[#28c76f]/10 text-[#28c76f]'
-                                                            : 'bg-[#ff9f43]/10 text-[#ff9f43]'
-                                                    }`}>
+                                                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${order.payment_status === 'paid'
+                                                        ? 'bg-[#28c76f]/10 text-[#28c76f]'
+                                                        : 'bg-[#ff9f43]/10 text-[#ff9f43]'
+                                                        }`}>
                                                         {order.payment_status === 'paid' ? 'Paid' : 'Unpaid'}
                                                     </span>
                                                     <div className="text-[11px] text-[#a5a3ae] capitalize mt-0.5">

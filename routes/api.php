@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LandingPageController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingController;
@@ -54,6 +55,7 @@ Route::get('/sliders', [SliderController::class, 'index']);
 Route::get('/landing-pages', [LandingPageController::class, 'index']);
 Route::get('/landing-pages/{slugOrProduct}', [LandingPageController::class, 'show']);
 Route::get('/about', [AboutController::class, 'show']);
+Route::get('/policies/{slug}', [PolicyController::class, 'show']);
 Route::get('/settings', [SettingController::class, 'index']);
 
 Route::get('/coupons', [CouponController::class, 'index']);
